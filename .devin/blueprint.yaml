@@ -1,0 +1,33 @@
+# Devin blueprint — build & test setup
+# Isolated build configuration. Not task instructions.
+
+repo: ledgers
+language: java
+jdk: "17"
+build_tool: maven
+
+# Compliance-critical path for this demo: the core posting/balance domain module.
+# It builds and unit-tests on embedded H2 alone — no external services.
+focus_module: ledgers-postings/ledgers-postings-service-impl
+
+setup:
+  # Requires JDK 17 and Maven 3.9+ on PATH.
+  - mvn -q -DskipTests -pl ledgers-postings/ledgers-postings-service-impl -am install
+
+build:
+  - mvn -q -DskipTests -pl ledgers-postings/ledgers-postings-service-impl -am install
+
+test:
+  # Module tests use an in-memory H2 datasource (jdbc:h2:mem).
+  - mvn -pl ledgers-postings/ledgers-postings-service-impl test
+
+services: none        # focus module needs no Postgres/Keycloak/Docker
+
+notes: |
+  The core posting/balance domain logic lives in
+  ledgers-postings/ledgers-postings-service-impl (16 main source files:
+  PostingServiceImpl, LedgerServiceImpl, AccountStmtServiceImpl,
+  ChartOfAccountServiceImpl, plus converters/config).
+  Its unit and integration tests run against embedded H2 only.
+  Other modules in the full reactor use Testcontainers (Postgres, Keycloak)
+  and are out of scope for the focus module above.
